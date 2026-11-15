@@ -1,0 +1,4 @@
+server-01 , used=45 , total=100
+server-02 , used=95 , total=100
+server-03 , used=120 , total=100
+server-04 , used=60 , total=100
