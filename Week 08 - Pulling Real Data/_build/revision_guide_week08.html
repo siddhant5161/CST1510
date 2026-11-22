@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week 8 — Complete Revision Guide (all files, everything explained)</title>
+<style>
+@page { size: A4; margin: 12mm 11mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.42; color: #1c1c1c; }
+h1 { font-size: 20pt; margin: 0 0 2px; }
+h2 { font-size: 14pt; margin: 16px 0 6px; padding: 5px 9px; background: #0f3d5c; color: #fff; border-radius: 4px; }
+h3 { font-size: 11.5pt; margin: 11px 0 4px; color: #0f3d5c; border-bottom: 2px solid #0f3d5c; padding-bottom: 2px; }
+h4 { font-size: 10.5pt; margin: 9px 0 3px; color: #333; }
+p { margin: 4px 0; }
+.sub { color: #555; font-size: 9.5pt; }
+pre { background: #f4f6f8; border: 1px solid #d5dbe1; border-left: 4px solid #0f3d5c; padding: 6px 9px; font-family: Consolas, "Courier New", monospace; font-size: 8.8pt; white-space: pre-wrap; margin: 5px 0; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #eef1f4; padding: 0 3px; border-radius: 3px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 9pt; }
+th, td { border: 1px solid #b8c2cc; padding: 4px 6px; text-align: left; vertical-align: top; }
+th { background: #dce7ef; }
+.warn { background: #fdf3e7; border: 1px solid #e3b98c; padding: 5px 9px; border-radius: 4px; margin: 6px 0; }
+.note { background: #eef7ee; border: 1px solid #9ac79a; padding: 5px 9px; border-radius: 4px; margin: 6px 0; }
+.qa { border: 1px solid #c9d3dd; border-radius: 4px; margin: 5px 0; }
+.qa .q { background: #eef2f6; padding: 4px 8px; font-weight: bold; }
+.qa .a { padding: 4px 8px; }
+.mini { font-size: 9pt; color: #444; }
+</style>
+</head>
+<body>
+
+<h1>Week 8 — Complete Revision Guide <span style="font-size:11pt">(from every file: T01–T04 walkthroughs, all examples, DEMO, LAB, your fetch_data.py)</span></h1>
+<p class="sub">How to use this: read the folder file by file in the order below. For each file this guide says WHAT it is, WHAT the code does line by line, and WHY. Then the last part is viva-style Q&amp;A — if you can answer those out loud, you are ready.</p>
+
+<h2>0. The one idea of the week (everything hangs on this)</h2>
+<p>Up to Week 7 you always loaded data from a file you already had. This week the data comes from <b>outside</b> — a live service. One idea, four topics:</p>
+<table>
+<tr><th>Topic</th><th>Question it answers</th><th>File</th></tr>
+<tr><td>T1 Calling a Web API</td><td>How do I ask a URL for data and get Python back?</td><td><code>01 - Calling a Web API/</code></td></tr>
+<tr><td>T2 Reading Files from the Web</td><td>How do I download a real file (CSV/JSON) and tidy it with pandas?</td><td><code>02 - Reading Files from the Web/</code></td></tr>
+<tr><td>T3 Light Regex <span class="mini">(optional)</span></td><td>How do I find text by its SHAPE (an IP, a date, an email)?</td><td><code>03 - Light Regex/</code></td></tr>
+<tr><td>T4 Functions to a Class <span class="mini">(optional)</span></td><td>How do I bundle the same code into one object?</td><td><code>04 - From Functions to a Class/</code></td></tr>
+<tr><td>LAB + DEMO</td><td>Put it together: <code>fetch_data.py</code> → <code>DATA/raw.csv</code></td><td><code>LAB/</code>, <code>DEMO/project/</code></td></tr>
+</table>
+<p><b>One project, four weeks.</b> Week 8: fetch data. Week 9: login. Week 10: database. Week 11: dashboard. Week 12: AI assistant — all in the SAME GitHub repo <code>CST1510_CW2</code>. This week you only do the first layer.</p>
+
+<h2>1. Topic 1 — Calling a Web API (W08T01_walkthrough.ipynb + examples/01 + examples/02)</h2>
+<h3>1.1 The vocabulary you must own</h3>
+<table>
+<tr><th>Word</th><th>Plain meaning</th></tr>
+<tr><td><b>API</b></td><td>A web address that answers with DATA (JSON) instead of a web page (HTML).</td></tr>
+<tr><td><b>GET request</b></td><td>"Please give me..." — you ask for data; no secrets, no changes on their side.</td></tr>
+<tr><td><b>status code</b></td><td>The number that says what happened: <b>200</b> = worked, <b>404</b> = that address does not exist, <b>403/429</b> = too many requests (wait a minute), <b>500s</b> = their fault.</td></tr>
+<tr><td><b>JSON</b></td><td>The plain-text shape of the reply. Looks like Python: <code>{}</code> → dict, <code>[]</code> → list, <code>true/false/null</code> → <code>True/False/None</code>. Text always in double quotes.</td></tr>
+<tr><td><b>query parameters</b></td><td>The <code>?key=value</code> part of a URL — a sharper question, e.g. <code>per_page=5</code>.</td></tr>
+<tr><td><b>timeout</b></td><td>Give up after N seconds instead of hanging forever on a dead server.</td></tr>
+</table>
+<h3>1.2 The core sequence (walkthrough sections 1–4)</h3>
+<pre>
+import requests
+
+response = requests.get("https://api.github.com/orgs/python")   # 1. ask
+print(response.status_code)          # 2. what happened?        -> 200
+data = response.json()               # 3. text -> Python dict/list
+print(data["login"], data["public_repos"])   # 4. use it like a dict
+
+response = requests.get("https://api.github.com/orgs/python/repos",
+                        params={"per_page": 3, "sort": "updated"},
+                        timeout=10)          # 5. sharper question + no hanging
+for repo in response.json():
+    print(repo["name"], repo["open_issues_count"])
+</pre>
+<p class="mini">Note: <code>response.url</code> prints the final address requests built for you (<code>...repos?per_page=3&amp;sort=updated</code>). Let requests build it — never hand-write the <code>?</code> string.</p>
+<h3>1.3 The two ways to survive problems (the heart of the topic)</h3>
+<h4>Missing field — .get() with a default</h4>
+<pre>
+data.get("repo_count", "unknown")   # no KeyError, returns "unknown" instead
+data["repo_count"]                  # would crash with KeyError if missing
+</pre>
+<h4>Bad request / no internet — try + except + None</h4>
+<pre>
+try:
+    response = requests.get(url, params=params, timeout=10)
+    response.raise_for_status()      # a 404/500 becomes an exception here
+except requests.RequestException as error:
+    print("Request failed:", error)
+    return None                      # the program carries on, empty-handed
+return response.json()
+</pre>
+<p class="mini"><b>Why <code>raise_for_status()</code>?</b> Without it, a 404 reply is still "successful" text, and <code>.json()</code> on an error page would confuse everything or crash later. This checks the status and turns it into a proper error at the one place you look.</p>
+<p class="mini"><b>Why return <code>None</code>?</b> The caller then checks <code>if data is not None:</code> — the program prints a message and keeps running instead of crashing. This exact pattern is your <code>get_data()</code> in the project.</p>
+<h3>1.4 examples/01_get_requests.py — what it adds</h3>
+<p>Same ideas as the walkthrough, run as a <b>script</b> (not a notebook): one request + status code, <code>.json()</code> into a dict, a 404 example, <code>params=</code> with <code>repos.url</code>, then a loop printing repo names + issue counts. <b>TRY IT</b> asks: change <code>"python"</code> to <code>"psf"</code>, change <code>per_page</code> to 5 and watch <code>repos.url</code> change.</p>
+<h3>1.5 examples/02_handling_api_errors.py — what it adds</h3>
+<p>Wraps the whole request into one reusable function <code>get_json(url, params=None)</code> that either returns parsed data or <code>None</code>. Then three ways it can be used: a request that works (<code>data is not None</code> → True), one to a dead address (<code>data is None</code> → True), and <code>.get()</code> with defaults on the result. <b>Key insight: with this function the program NEVER crashes on bad internet — it prints and continues.</b> <b>TRY IT</b>: turn off internet and re-run (prints "Request failed", no crash); set <code>timeout=0.001</code> and see the timeout error.</p>
+
+<h2>2. Topic 2 — Reading Files from the Web (W08T02_walkthrough.ipynb + examples/01 + examples/02 + examples/03)</h2>
+<h3>2.1 raw URL vs blob URL (section 1)</h3>
+<p><code>github.com/user/repo/blob/master/iris.csv</code> = the formatted <b>web page</b> (you get HTML, not data). <code>raw.githubusercontent.com/mwaskom/seaborn-data/master/iris.csv</code> = the <b>actual file</b>. Swap <code>blob</code> for <code>raw</code>.</p>
+<h3>2.2 The reliable way into pandas (section 2) — USE THIS ONE</h3>
+<pre>
+import requests, pandas as pd
+from io import StringIO
+
+response = requests.get(url, timeout=10)
+response.raise_for_status()
+df = pd.read_csv(StringIO(response.text))   # text -> fake file -> real table
+</pre>
+<p><code>StringIO</code> wraps the downloaded text so pandas treats it as a file on disk. <span class="warn">Why not just <code>pd.read_csv(url)</code>? It often works, but pandas uses your system's own certificate setup and can fail with <code>SSL: CERTIFICATE_VERIFY_FAILED</code> on some machines even though <code>requests.get()</code> on the same URL works fine. The StringIO way ALWAYS works — that is why it is the default.</span></p>
+<h3>2.3 The dataset checklist (section 4 — do not skip)</h3>
+<p>Before committing to any dataset: <b>50+ rows · 4+ columns · one genuinely messy text column</b> (a category/country/type you can group by) · downloadable in under 5 minutes. Your lab check enforces 50+ rows and one text + one number column.</p>
+<h3>2.4 Nested JSON → flat table (section 5)</h3>
+<pre>
+records = [{"id": "a1", "properties": {"mag": 4.5, "place": "Chile", "time": 1700000000000}}, ...]
+
+df = pd.json_normalize(records, sep="_")
+# {"properties": {"mag": 4.5}} becomes a column named  properties_mag
+# A record missing a key -> NaN in that column; a record with an extra
+# key -> a NEW extra column; the other rows get NaN there.
+</pre>
+<p><b>Why <code>sep="_"</code>?</b> Default gives <code>properties.mag</code> — a dot in a column name causes trouble later (SQL reads a dot as a separator). Underscores are safe.</p>
+<h3>2.5 A cell holding a list: .apply() + lambda (section 5b)</h3>
+<pre>
+df["depth_km"] = df["geometry_coordinates"].apply(lambda coords: coords[2])
+# read it as: for each coords in the column, give back item number 2.
+# coords[0] would be longitude, coords[1] latitude, coords[2] depth.
+</pre>
+<p>This is how the earthquakes demo gets <code>depth_km</code> out of the <code>[lon, lat, depth]</code> list.</p>
+<h3>2.6 Tidying a table (sections 6–7)</h3>
+<table>
+<tr><th>Job</th><th>Code</th><th>Plain words</th></tr>
+<tr><td>rename</td><td><code>df.rename(columns={"properties_mag": "mag"})</code></td><td>ugly name → short name (lower case, no spaces, no dots)</td></tr>
+<tr><td>keep only some</td><td><code>df[["place", "mag", "time"]]</code></td><td>a list of columns, in YOUR order</td></tr>
+<tr><td>find column kinds</td><td><code>df.select_dtypes("number")</code> / <code>exclude="number"</code></td><td>what the lab uses to check you have number + text columns</td></tr>
+<tr><td>count gaps</td><td><code>df.isna().sum()</code></td><td>how many empty values per column</td></tr>
+<tr><td>drop rows with gaps</td><td><code>df.dropna(subset=["mag"])</code></td><td>ONLY rows empty in the named columns — plain <code>dropna()</code> with no subset deletes any row with a gap anywhere (can wipe most of a wide table)</td></tr>
+<tr><td>ms → date</td><td><code>pd.to_datetime(df["time"], unit="ms")</code></td><td>1700000000000 (milliseconds since 1970) → a real timestamp</td></tr>
+<tr><td>date → text</td><td><code>.dt.strftime("%Y-%m-%d %H:%M:%S")</code></td><td>databases store dates as text; you pick the format</td></tr>
+<tr><td>keep a range</td><td><code>df[df["mag"].between(4, 5)]</code></td><td>only rows inside the range (inclusive)</td></tr>
+</table>
+<h3>2.7 Where files live: pathlib (section 8)</h3>
+<pre>
+Path(__file__).parent            the folder the .py file itself is in (in a script)
+folder / "raw.csv"               join folder + name, correct on every OS
+target.exists()                  does it exist?
+folder.mkdir(parents=True, exist_ok=True)    create the folder if missing
+target.suffix                    ".csv"
+</pre>
+<p>The point: <code>"data/raw.csv"</code> as a plain string depends on WHERE you started the program from. A <code>Path</code> built from <code>__file__</code> does not — which is exactly why <code>fetch_data.py</code> finds its <code>DATA</code> folder wherever you run it from.</p>
+<h3>2.8 examples/01_downloading_a_csv.py — what it adds</h3>
+<p>Downloads <code>iris.csv</code> (status code, first 120 chars of raw text <code>response.text[:120]</code>), loads it with StringIO (<code>df.head()</code>, <code>len(df)</code>), warns about the direct <code>pd.read_csv(url)</code> SSL risk, then <b>saves a copy to disk</b> (<code>df.to_csv("downloaded_copy.csv", index=False)</code>) so you are not re-downloading every run. Last section: the same downloads "standing in" for Kaggle / phishing list / inventory — same technique whatever the file is. Remember <code>index=False</code> so pandas does not add its 0,1,2 row numbers as a column.</p>
+<h3>2.9 examples/02_kaggle_and_your_own_data.py — what it adds</h3>
+<p>Two extra sources of data: (1) <b>Kaggle</b> needs an account + API token (<code>pip install kaggle</code>, a <code>kaggle.json</code> file, then <code>kaggle datasets download -d owner/name</code>) — it is a download, not a <code>requests.get()</code>; once it is a CSV on disk everything works the same. (2) <b>Your own GitHub repo</b>: commit a CSV to your own repo and its <code>raw.githubusercontent.com</code> URL is just as good as anyone's. Then the checklist again (<code>df.shape</code>, <code>df.dtypes</code>). Good viva answer: <b>a raw GitHub URL needs no key because the repo is public; Kaggle's API needs a token because it is a private, per-user service.</b></p>
+<h3>2.10 examples/03_nested_json_and_tidying.py — what it adds</h3>
+<p>The full tidy pipeline in one script (no internet — made-up data): <code>json_normalize</code> → fix names with <code>df.columns = [c.lower().replace(".", "_") for c in df.columns]</code> (lower case + dots to underscores) → rename the keepers → select them → <code>dropna(subset=["mag"])</code> → <code>pd.to_datetime(..., unit="ms")</code> → save into <code>output/tidy.csv</code> with pathlib. Note it uses <code>folder.mkdir(exist_ok=True)</code> + <code>df.to_csv(folder / "tidy.csv", index=False)</code>. <b>TRY IT</b>: add a record with only an id (no properties) → its row gets NaN in every properties column; try <code>df.dropna()</code> bare → rows vanish.</p>
+
+<h2>3. Topic 3 — Light Regex (W08T03_walkthrough.ipynb + examples/01 + 02 + 03)</h2>
+<h3>3.1 Why regex (section 1)</h3>
+<p>Week 7's string methods know the EXACT text to look for. <code>"10.0.0.5" in line</code> only works because you already knew the IP. With real logs, "does this contain an IP address?" is different every time — you search for a SHAPE: <code>digit.digit.digit.digit</code>.</p>
+<h3>3.2 The pattern alphabet (everything you need)</h3>
+<table>
+<tr><th>Bit</th><th>Means</th><th>Example</th></tr>
+<tr><td><code>\d</code></td><td>a digit</td><td><code>\d{4}</code> = exactly 4 digits (a year)</td></tr>
+<tr><td><code>+</code></td><td>one or more of the thing before</td><td><code>\d+</code> = one or more digits</td></tr>
+<tr><td><code>\w</code></td><td>a word character (letters, digits, _)</td><td><code>\w+</code> = a word</td></tr>
+<tr><td><code>.</code></td><td>any character (escape: <code>\.</code> = a real dot)</td><td><code>\d+\.\d+</code> looks like a version <code>3.12</code></td></tr>
+<tr><td><code>[...]</code></td><td>one of these characters</td><td><code>[\w.]</code> = word chars or a dot</td></tr>
+<tr><td><code>(...)</code></td><td>capture group — keep the piece</td><td><code>(\d{4})</code> → <code>group(1)</code></td></tr>
+<tr><td><code>(?P&lt;name&gt;...)</code></td><td>named group</td><td><code>group("date")</code></td></tr>
+<tr><td><code>r"..."</code></td><td>ALWAYS use the raw prefix</td><td><code>r"\d+\.\d+"</code> — backslashes stay honest</td></tr>
+</table>
+<h3>3.3 The three tools</h3>
+<table>
+<tr><th>Tool</th><th>Returns</th><th>Careful about</th></tr>
+<tr><td><code>re.search(pattern, text)</code></td><td>the FIRST match (or <code>None</code>)</td><td>check <code>if match:</code> before <code>.group()</code> — else <code>AttributeError: 'NoneType' object has no attribute 'group'</code></td></tr>
+<tr><td><code>re.findall(pattern, text)</code></td><td>EVERY match, as a list</td><td>no <code>.group()</code> on it</td></tr>
+<tr><td><code>re.sub(pattern, new, text)</code></td><td>text with matches swapped</td><td>perfect for redacting: <code>re.sub(r"\d+\.\d+\.\d+\.\d+", "***", log)</code></td></tr>
+</table>
+<h3>3.4 Groups in detail</h3>
+<pre>
+match = re.search(r"(\d{4}-\d{2}-\d{2}) (\w+)", "2026-09-08 ERROR something")
+match.group(0)   # whole match: 2026-09-08 ERROR
+match.group(1)   # just the date
+match.group(2)   # just the level
+
+match = re.search(r"(?P&lt;date&gt;\d{4}-\d{2}-\d{2}) (?P&lt;level&gt;\w+)", log_line)
+match.group("date"), match.group("level")     # readable by NAME
+
+re.sub(r"(\d{4})-(\d{2})-(\d{2})", r"\3/\2/\1", "2026-09-08")
+# \1 \2 \3 = the captured pieces; result: 08/09/2026   (swap the order!)
+</pre>
+<h3>3.5 examples/01_search_and_findall.py — what it adds</h3>
+<p>Why Week 7's <code>in</code> is not enough; <code>search</code> + <code>if match</code>; <code>None</code> case; <code>findall</code> pulling 3 IPs out of one log line; the date pattern <code>\d{4}-\d{2}-\d{2}</code>; then three fields (numbers out of a survey answer, IPs out of a log, <code>srv-\d+</code> out of config). Also introduces <code>re.compile(pattern)</code> (in examples/02): compile once if you reuse a pattern many times — cheaper, then <code>pattern.search(line)</code>.</p>
+<h3>3.6 examples/02_regex_on_real_data.py — what it adds</h3>
+<p>Regex on REAL pulled data: 5 repos from the GitHub API, print name + first 60 chars of description (<code>repo["description"] or ""</code> — some descriptions are <code>None</code>!). Then <code>re.findall(r"\d+\.\d+", sample)</code> → <code>['3.12', '3.10']</code>; then loop-check each repo description for a version-like shape with <code>re.search</code>. This is exactly your Challenge cell pattern.</p>
+<h3>3.7 examples/03_groups_and_sub.py — what it adds</h3>
+<p><code>.groups()</code> (all captured pieces as one tuple), <code>re.sub</code> on real text, and the clever one: <code>re.sub(r"(\d{4})-(\d{2})-(\d{2})", r"\3/\2/\1", messy_dates)</code> reorders 2026-09-08 → 08/09/2026. And the watch-out: <code>group(1)</code> with no <code>()</code> in the pattern = <code>IndexError: no such group</code>.</p>
+
+<h2>4. Topic 4 — From Functions to a Class (W08T04_walkthrough.ipynb + examples/01 + examples/02)</h2>
+<h3>4.1 The problem (before)</h3>
+<pre>
+def parse_line(raw_line): ...          # a function
+def status_of(value, limit=100): ...   # another function
+over_limit_count = 0                   # a STRAY variable, attached to nothing
+</pre>
+<p>The data that the functions share (<code>limit</code>, <code>over_limit_count</code>) floats loose. Two functions + one variable, no glue; easy to forget or reset the counter.</p>
+<h3>4.2 The fix (after)</h3>
+<pre>
+class RecordSource:
+    def __init__(self, limit=100):        # runs when you make the object
+        self.limit = limit                # data lives on the object: self.
+        self.records = []
+        self.over_limit_count = 0
+
+    def parse_line(self, raw_line): ...   # methods take self first, always
+    def status_of(self, value):           # reads self.limit, no parameter needed
+        return "OVER LIMIT" if value >= self.limit else "OK"
+
+    def load(self, raw_lines):            # parses, prints, counts -> self.over_limit_count
+        ...
+</pre>
+<p><b>What changed is only WHERE it lives</b> — same logic, bundled. <code>self</code> = "this object". <code>__init__</code> = the setup that runs when you create one: <code>a = RecordSource(100)</code>, <code>b = RecordSource(50)</code> → two objects, own <code>limit</code>, own counter; they never interfere (<code>a.limit = 100</code>, <code>b.limit = 50</code>). The viva answer to "why a class?": <b>shared data + behaviour travel together, the counter cannot be lost, and two sources with different limits do not collide.</b></p>
+<h3>4.3 examples/01_before_and_after.py — what it adds</h3>
+<p>Side-by-side refactor with the real output (<code>1 over limit (before)</code> / <code>1 over limit (after)</code>), then three mini-classes showing the same shape in each field: <code>Dataset</code> (loader + <code>summary()</code>), <code>IncidentLog</code> (<code>flagged()</code>), <code>OpsConsole</code> (<code>fetch()</code> + <code>report()</code>). <b>TRY IT</b>: two <code>RecordSource</code> objects, different limits; add a <code>summary()</code> method.</p>
+<h3>4.4 examples/02_a_class_that_pulls_real_data.py — the whole week in one class</h3>
+<p><code>RepoWatch</code> — a class that PULLS REAL DATA: <code>__init__(org, issue_limit=1000)</code> stores the settings; <code>fetch(count=5)</code> does the requests call (<code>params</code>, <code>timeout</code>, <code>raise_for_status</code>, saves into <code>self.repos</code>); <code>is_flagged(repo)</code> compares against <code>self.issue_limit</code>; <code>report()</code> prints one line per repo (<code>:&lt;20</code> pads the name, <code>:&gt;6</code> right-aligns the number — neat f-string formatting) and a summary. Notice: <b>no function passes <code>org</code> or <code>repos</code> around as arguments — they all reach them through <code>self</code>.</b> Q: why does <code>report()</code> call <code>self.fetch()</code> only <code>if not self.repos</code>? So it can be called safely without fetching twice. This is the "class version" of your project — your <code>fetch_data.py</code> uses plain functions instead, which is fine (the lab explicitly uses functions).</p>
+
+<h2>5. The DEMO (DEMO/project/fetch_data.py) — earthquakes, line by line</h2>
+<p>This is the teacher's FINISHED example of exactly what your <code>CST1510_CW2/fetch_data.py</code> should look like. Read it top to bottom:</p>
+<pre>
+URL = "https://earthquake.usgs.gov/fdsnws/event/1/query"
+PARAMS = {"format": "geojson", "minmagnitude": 2.5, "limit": 500, "orderby": "time"}
+RECORDS_KEY = "features"        # the earthquake reply is a DICT, list sits under "features"
+</pre>
+<p>Then <code>RENAME</code> maps the ugly flattened names to short ones (<code>properties_mag → mag</code>...), <code>KEEP</code> picks 7 columns, <code>MUST_HAVE = ["mag"]</code> (a quake without a magnitude is useless — drop it). <code>RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"</code>.</p>
+<h4>The four functions (when they run and what each does)</h4>
+<table>
+<tr><th>Function</th><th>Runs when</th><th>Does</th></tr>
+<tr><td><code>get_data(url, params)</code></td><td>first</td><td><code>requests.get</code> with timeout, <code>raise_for_status</code>, returns <code>.json()</code>; on <code>RequestException</code> prints and returns <code>None</code></td></tr>
+<tr><td><code>make_table(data, records_key)</code></td><td>if data is not None</td><td><code>data[records_key] if records_key else data</code> (handle dict-with-key or plain list) → <code>pd.json_normalize(records, sep="_")</code></td></tr>
+<tr><td><code>tidy_data(df)</code></td><td>next</td><td>rename → <b>earthquake extras</b>: <code>df["depth_km"] = df["geometry_coordinates"].apply(lambda coords: coords[2])</code> and <code>df["time"] = pd.to_datetime(df["time"], unit="ms").dt.strftime("%Y-%m-%d %H:%M:%S")</code> → <code>df[KEEP]</code> → <code>dropna(subset=MUST_HAVE)</code></td></tr>
+<tr><td><code>save_data(df, path)</code></td><td>last</td><td><code>path.parent.mkdir(exist_ok=True)</code>; <code>df.to_csv(path, index=False)</code>; prints "Saved N rows to ..."</td></tr>
+</table>
+<h4>Why those two extra lines? (a likely viva question)</h4>
+<p>Earthquake data is special: the location is a LIST <code>[longitude, latitude, depth]</code>, so the depth is not a column by itself — <code>.apply(lambda coords: coords[2])</code> makes one. And time arrives as a big millisecond number, so <code>to_datetime(unit="ms")</code> makes it readable, then <code>strftime</code> saves it as text (databases store dates as text).</p>
+<h4>The last 6 lines (easy to forget)</h4>
+<pre>
+if __name__ == "__main__":
+    data = get_data(URL, PARAMS)
+    if data is not None:
+        table = make_table(data, RECORDS_KEY)
+        table = tidy_data(table)
+        print(table.head())
+        save_data(table, RAW_FILE)
+</pre>
+<p><code>if __name__ == "__main__":</code> means: run this ONLY when you execute the file directly (<code>python fetch_data.py</code>), not when another file imports it (Week 5/7 idea). Then the pipeline is chained, each function's output feeding the next, and <code>None</code> stops it gracefully.</p>
+
+<h2>6. YOUR project (CST1510_CW2/fetch_data.py) — COVID version</h2>
+<p>Same four functions, different settings (the only part that changed):</p>
+<pre>
+URL = "https://disease.sh/v3/covid-19/countries"
+PARAMS = {}                    # no extra question needed
+RECORDS_KEY = None             # this reply IS already a list -> no key
+RENAME = {}                    # names are already clean
+KEEP = ["country", "continent", "cases", "deaths", "population"]
+MUST_HAVE = ["cases", "continent"]     # a row without a country+cases is useless
+</pre>
+<p>What running it gives you: <code>Saved 231 rows to .../DATA/raw.csv</code> — 231 countries, each with population and case/death counts. Because <code>RECORDS_KEY = None</code>, <code>make_table</code> goes down the <code>else data</code> path (the reply is already a list) — that line <code>records = data[records_key] if records_key else data</code> handles BOTH shapes, which is exactly why it exists. No earthquake extras needed, so <code>tidy_data</code> is just rename → keep → dropna.</p>
+
+<h2>7. The LAB, in plain words (LAB/W08_Lab.ipynb)</h2>
+<table>
+<tr><th>Step</th><th>What you actually do</th><th>The check</th></tr>
+<tr><td>0</td><td>Create the GitHub repo CST1510_CW2 (empty), clone it, make a .venv, install libraries, add .gitignore with: <code>.venv/ __pycache__/ .ipynb_checkpoints/ .pytest_cache/ .DS_Store .env DATA/app.db DATA/users.txt .streamlit/secrets.toml practice/</code></td><td>folder is a git repo · named right · .gitignore has the private-file lines</td></tr>
+<tr><td>1</td><td>Pick your API (COVID / GitHub org / earthquakes — or ask the tutor; needs 50+ records, one number column, one text column to group by)</td><td>—</td></tr>
+<tr><td>2</td><td><code>requests.get(URL, params=PARAMS, timeout=15)</code> until status is 200</td><td>Status: 200</td></tr>
+<tr><td>3</td><td>Find the list: <code>type(data)</code>, then <code>data.keys()</code> if it is a dict — your <code>RECORDS_KEY</code> or <code>None</code></td><td>"It is already a list of 231 records" or the keys</td></tr>
+<tr><td>4</td><td><code>pd.json_normalize(records, sep="_")</code> → <code>table.shape</code>, column list, <code>head()</code></td><td>(231, 28) columns etc.</td></tr>
+<tr><td>5</td><td>Decide <code>RENAME</code>, <code>KEEP</code>, <code>MUST_HAVE</code>; <code>rename</code> → <code>[KEEP]</code> → <code>dropna(subset=MUST_HAVE)</code></td><td>(231, 5) — your tidy shape</td></tr>
+<tr><td>6</td><td>Put it all in <code>fetch_data.py</code> as the 4 functions + settings; save; run from terminal</td><td>last line: <code>Saved N rows to ...</code></td></tr>
+<tr><td>7</td><td>Self-check cell (reads RAW.csv, counts, checks names)</td><td>all PASS: exists · ≥50 rows · ≥1 number col · ≥1 text col · ≤12 cols · lowercase/no spaces/no dots</td></tr>
+<tr><td>Done</td><td><code>git add . && git commit -m "Week 8: fetch data from an API" && git push</code>; open GitHub and confirm the 3 files</td><td>repo visible on GitHub</td></tr>
+</table>
+<p><b>What the teacher collects this week: exactly 3 files in the repo — <code>fetch_data.py</code>, <code>DATA/raw.csv</code>, <code>.gitignore</code>.</b> The LAB notebook is your instructions only — it is NOT submitted and does not go to GitHub. The DEMO is the teacher's example — you don't submit it either.</p>
+<p class="mini">Your <code>KEEP</code> list gives 5 columns and 231 rows; <code>country</code>+<code>continent</code> = text columns, <code>cases</code>/<code>deaths</code>/<code>population</code> = number columns. That satisfies all Step-7 checks.</p>
+
+<h2>8. Master reference — everything on one page</h2>
+<h3>8.1 Status codes to know</h3>
+<p>200 ok · 404 not found · 403 forbidden · 429 too many requests (wait a minute!) · 500 / 502 / 503 server's fault.</p>
+<h3>8.2 requests mini-API</h3>
+<p><code>get(url, params=..., timeout=...)</code> · <code>.status_code</code> · <code>.text</code> · <code>.json()</code> · <code>.url</code> · <code>.raise_for_status()</code> · except <code>requests.RequestException</code> (covers connection errors, timeouts, and 4xx/5xx after raise_for_status).</p>
+<h3>8.3 pandas mini-API for this week</h3>
+<p><code>read_csv(StringIO(text))</code> · <code>json_normalize(list, sep="_")</code> · <code>rename(columns=...)</code> · <code>df[["a","b"]]</code> · <code>select_dtypes("number")</code> / <code>(exclude="number")</code> · <code>isna().sum()</code> · <code>dropna(subset=[...])</code> · <code>to_datetime(col, unit="ms")</code> · <code>.dt.strftime("%Y-%m-%d %H:%M:%S")</code> · <code>between(a, b)</code> · <code>apply(lambda x: ...)</code> · <code>to_csv(path, index=False)</code>.</p>
+<h3>8.4 pathlib mini-API</h3>
+<p><code>Path(__file__).parent</code> · <code>folder / "name.csv"</code> · <code>.exists()</code> · <code>.parent.mkdir(parents=True, exist_ok=True)</code> · <code>.suffix</code>.</p>
+<h3>8.5 regex cheat</h3>
+<p><code>\d</code>+<code>+</code>=digits · <code>\d{4}</code>=year · <code>\w+</code>=word · <code>\.</code>=literal dot · <code>[...]</code>=one of · <code>()</code>=capture · <code>(?P&lt;n&gt;)</code>=named · search=first · findall=all · sub=replace · <code>&#47;1</code>=first group in replacement · <code>r"..."</code> always.</p>
+<h3>8.6 class rules</h3>
+<p><code>__init__(self, ...)</code> = setup · every method has <code>self</code> first · shared data = <code>self.x</code> (forgetting <code>self.</code> = NameError or wrong result) · one object per set of settings · the stray variable problem disappears.</p>
+
+<h2>9. Viva prep — likely questions, short answers</h2>
+<div class="qa"><div class="q">What is an API? / What did you build this week?</div><div class="a">An API is a web address that answers with data (JSON) instead of a page. This week I built <code>fetch_data.py</code>: it asks an API for data, turns the reply into a pandas table, tidies it, and saves it as DATA/raw.csv — four small functions: get_data, make_table, tidy_data, save_data.</div></div>
+<div class="qa"><div class="q">How do you know a request worked?</div><div class="a">The status code: 200 = ok, 404 = wrong address, 403/429 = rate-limited (wait a minute), 5xx = their fault. <code>raise_for_status()</code> turns a bad status into an exception.</div></div>
+<div class="qa"><div class="q">What does .json() do? Why before using ["key"]?</div><div class="a">The reply arrives as one string of text. <code>.json()</code> parses it into real Python dicts/lists. Using <code>response["key"]</code> without it gives <code>TypeError: 'Response' object is not subscriptable</code>.</div></div>
+<div class="qa"><div class="q">What are params and timeout for?</div><div class="a"><code>params={"per_page":5}</code> lets requests build the <code>?key=value</code> part of the URL for me (safer than hand-writing it). <code>timeout=10</code> makes the program give up after 10 seconds so a dead server cannot hang it forever.</div></div>
+<div class="qa"><div class="q">How do you survive a field that might not exist? / the internet being down?</div><div class="a">Missing field: <code>data.get(key, default)</code> instead of <code>data[key]</code>, or try/except KeyError. Internet down: wrap the request in try/except <code>requests.RequestException</code>, print a message and return None; the caller checks <code>if data is not None:</code>.</div></div>
+<div class="qa"><div class="q">What is the difference between a blob URL and a raw URL?</div><div class="a">blob URL = the GitHub web page (HTML). raw.githubusercontent.com = the actual file. Use raw.</div></div>
+<div class="qa"><div class="q">Why requests + StringIO to load a CSV? Why not pd.read_csv(url)?</div><div class="a"><code>StringIO(response.text)</code> lets pandas read downloaded text as if it were a file — this always works. <code>pd.read_csv(url)</code> directly is shorter but uses the system's certificates and can fail with SSL: CERTIFICATE_VERIFY_FAILED on some machines even when requests works.</div></div>
+<div class="qa"><div class="q">What does pd.json_normalize do? Why sep="_"?</div><div class="a">It flattens nested JSON: <code>{"properties": {"mag": 4.5}}</code> becomes a column <code>properties_mag</code>. Records missing a key get NaN; an extra key becomes an extra column. <code>sep="_"</code> keeps dots out of column names because SQL treats a dot as a separator.</div></div>
+<div class="qa"><div class="q">What does .apply(lambda ...) do? Give the example you used.</div><div class="a">Runs a small function on every value of a column. Earthquakes: <code>df["depth_km"] = df["geometry_coordinates"].apply(lambda coords: coords[2])</code> — the coordinate list is [longitude, latitude, depth], so item 2 is the depth.</div></div>
+<div class="qa"><div class="q">dropna vs dropna(subset=...)?</div><div class="a">Plain <code>dropna()</code> deletes any row with a gap ANYWHERE — can wipe most of a wide table. <code>dropna(subset=["mag"])</code> only drops rows empty in the columns that matter.</div></div>
+<div class="qa"><div class="q">Why to_datetime(unit="ms") and strftime?</div><div class="a">The time arrives as milliseconds since 1970, unreadable. to_datetime makes it a real date; <code>.dt.strftime("%Y-%m-%d %H:%M:%S")</code> saves it as text in a chosen format because databases store dates as text.</div></div>
+<div class="qa"><div class="q">Why Path(__file__).parent instead of "DATA/raw.csv"?</div><div class="a">A plain string path depends on the folder you started the program from. A Path built from <code>__file__</code> always means "next to this file" — so fetch_data.py finds its DATA folder no matter where it is run from.</div></div>
+<div class="qa"><div class="q">What is RECORDS_KEY and why can it be None?</div><div class="a">A reply is either already a list, or a dict with the list inside under some key (earthquakes: "features"; COVID: already a list). RECORDS_KEY names that key; None means "the reply is already the list". <code>data[records_key] if records_key else data</code> handles both.</div></div>
+<div class="qa"><div class="q">What does "if __name__ == '__main__':" do?</div><div class="a">The code below it runs only when the file is executed directly (python fetch_data.py), not when another file imports it.</div></div>
+<div class="qa"><div class="q">What is regex and when do you use it instead of Week 7's methods?</div><div class="a">Regex finds text by SHAPE, not exact text: "does this log contain an IP?" — the IP differs every time, so .find() can't help. search = first match, findall = all matches, sub = replace by shape. Always write patterns as <code>r"..."</code>.</div></div>
+<div class="qa"><div class="q">What is a capture group? Named group?</div><div class="a"><code>(...)</code> marks a piece of the match you want separately: <code>group(1)</code>, <code>group(2)</code> by position. <code>(?P&lt;date&gt;...)</code> names it, so <code>group("date")</code> — far more readable than counting brackets. In re.sub, <code>\1</code> refers back to group 1 (used to reorder dates 2026-09-08 → 08/09/2026).</div></div>
+<div class="qa"><div class="q">If re.search finds nothing, what happens?</div><div class="a">It returns None. Never call .group() on None — check <code>if match:</code> first, else AttributeError.</div></div>
+<div class="qa"><div class="q">Why did Topic 4 turn functions into a class? What is self? What is __init__?</div><div class="a">The functions shared data (limit, over_limit_count) that floated loose. A class bundles data + behaviour.<br><code>self</code> = "this object" — every method takes it first and reads shared data through it. <code>__init__</code> runs once when you create the object and stores its settings (self.limit = limit, self.over_limit_count = 0). Two objects = two independent states.</div></div>
+<div class="qa"><div class="q">What checks must your data pass? (Step 7)</div><div class="a">DATA/raw.csv exists; at least 50 rows; at least one number column; at least one text column; 12 or fewer columns; column names lower case, no spaces, no dots. Mine: 231 rows, 3 number + 2 text columns, 5 columns.</div></div>
+<div class="qa"><div class="q">What is in your .gitignore and why?</div><div class="a">.venv/, __pycache__/, .ipynb_checkpoints/, .pytest_cache/, .DS_Store, .env, DATA/app.db, DATA/users.txt, .streamlit/secrets.toml, practice/ — everything private that must NOT be uploaded: the virtual environment, caches, and future users/database/API-key files.</div></div>
+<div class="qa"><div class="q">Why do you commit and push at the end of every lab?</div><div class="a">The project grows week by week in ONE repo (Week 9 login, Week 10 database...). Committing each week means GitHub holds the whole project and its history, and the teacher can see each layer as it was added.</div></div>
+<div class="qa"><div class="q">What is the difference between your file and the DEMO?</div><div class="a">Same structure (4 functions + settings). DEMO uses earthquakes: RECORDS_KEY="features", deeply nested, plus two extra cleaning lines (depth from a coordinate list, time from milliseconds). Mine uses COVID: RECORDS_KEY=None because the reply is already a list, no extra cleaning needed.</div></div>
+<div class="qa"><div class="q">Why does Kaggle need a token but a raw GitHub URL doesn't?</div><div class="a">Kaggle is a private per-user service — your account's kaggle.json authorises the download. A public repo's raw URL is open to anyone, so no key needed.</div></div>
+<div class="qa"><div class="q">What happens if you run fetch_data.py with no internet?</div><div class="a">get_data catches the RequestException, prints "Could not get the data: ...", returns None; the if data is not None check stops the chain gracefully — no crash.</div></div>
+<div class="qa"><div class="q">Why does your project use functions, not a class (unlike Topic 4)?</div><div class="a">The lab explicitly specifies four plain functions this week — the class is the optional topic showing the same shape bundled. Either is fine; the course's chosen project style is functions.</div></div>
+
+<h2>10. Check-off list (folder order to revise in)</h2>
+<p>□ README.md → □ 01 W08T01 + examples/01 + examples/02 → □ 02 W08T02 + examples/01+02+03 → □ 03 W08T03 + examples/01+02+03 → □ 04 W08T04 + examples/01+02 → □ DEMO/project/fetch_data.py → □ LAB (steps + checks) → □ your ~/CST1510_CW2/fetch_data.py + DATA/raw.csv. If you can explain each file's job in one sentence and answer Part 9 out loud, you're ready for Wednesday.</p>
+
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week 8 — The Data Game (every file, every code line, explained as a game)</title>
+<style>
+@page { size: A4; margin: 12mm 11mm; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.44; color: #1c1c1c; }
+h1 { font-size: 20pt; margin: 0 0 2px; }
+h2 { font-size: 14pt; margin: 15px 0 6px; padding: 5px 9px; background: #2c5a2c; color: #fff; border-radius: 4px; }
+h3 { font-size: 11.5pt; margin: 10px 0 4px; color: #2c5a2c; border-bottom: 2px solid #2c5a2c; padding-bottom: 2px; }
+p { margin: 4px 0; }
+.sub { color: #555; font-size: 9.5pt; }
+pre { background: #f4f6f8; border: 1px solid #d5dbe1; border-left: 4px solid #2c5a2c; padding: 6px 9px; font-family: Consolas, "Courier New", monospace; font-size: 8.7pt; white-space: pre-wrap; margin: 5px 0; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #eef1f4; padding: 0 3px; border-radius: 3px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 9pt; }
+th, td { border: 1px solid #b8c2cc; padding: 4px 6px; text-align: left; vertical-align: top; }
+th { background: #dce7ef; }
+.trap { background: #fdf1f1; border: 1px solid #e0a3a3; padding: 5px 9px; border-radius: 4px; margin: 6px 0; }
+.win { background: #eef7ee; border: 1px solid #9ac79a; padding: 5px 9px; border-radius: 4px; margin: 6px 0; }
+.move { background: #f2f6fa; border: 1px solid #c3d2e0; padding: 6px 9px; border-radius: 4px; margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<h1>Week 8 — The Data Game <span style="font-size:11pt">(every file, every code line, in game words)</span></h1>
+<p class="sub">You are a player. Your opponent is <b>The Internet</b>. Your quest: get real data and bring it home safe as a CSV. Every line of code is a MOVE. Every mistake has a TRAP. Every file is a LEVEL. Read the move, understand the game reason, then look at the code in the notebook — it will all make sense.</p>
+
+<h2>THE GAME RULES (read once — this is the whole week)</h2>
+<table>
+<tr><th>Game thing</th><th>Real thing</th><th>Your rule</th></tr>
+<tr><td>You (the program)</td><td><code>fetch_data.py</code> + the libraries</td><td>You can only make ONE move at a time, top to bottom</td></tr>
+<tr><td>The other player</td><td>The API / file server</td><td>It replies with a number = its move (status code)</td></tr>
+<tr><td>Your HP</td><td>your program running without crashing</td><td>A trap (error) = game over. Avoid traps, or buy shields</td></tr>
+<tr><td>The board</td><td>The data (JSON → table)</td><td>Messy board = you lose. Tidy = you win</td></tr>
+<tr><td>The treasure</td><td><code>DATA/raw.csv</code></td><td>This is what the teacher (the judge) scores</td></tr>
+<tr><td>Save game</td><td><code>git commit + push</code></td><td>You must save before leaving; every week your old saves stack up</td></tr>
+</table>
+
+<h2>LEVEL 0 — README.md: your quest briefing</h2>
+<p>The quest: this week your project gains <code>fetch_data.py</code> (your code) and <code>DATA/raw.csv</code> (your loot). The quest has 3 sub-levels (topics 1–3, topic 4 is bonus) and ends with the LAB = the full quest, plus the DEMO = a replay video of the teacher winning with earthquakes. Watch the demo anytime you are stuck.</p>
+
+<h2>LEVEL 1 — Topic 1: Calling a Web API (W08T01_walkthrough.ipynb)</h2>
+<h3>Move 1 — knock on the door</h3>
+<pre>import requests
+response = requests.get("https://api.github.com/orgs/python")</pre>
+<div class="move"><b>Game:</b> you walk up to a castle (github.com) and knock. You don't demand anything — a GET is a polite "please give me". <code>import requests</code> = equipping the toolbelt with the "door-knocker" tool.</div>
+<h3>Move 2 — read the opponent's reply</h3>
+<pre>print(response.status_code)</pre>
+<div class="move"><b>Game:</b> <code>response</code> is the reply envelope. <code>status_code</code> is the ONE number on it that tells you who won the exchange. <b>200</b> = "here, take it" (you win). <b>404</b> = "there is no such place" (your move was wrong). <b>403/429</b> = "you're knocking too fast, wait a round" (their rule, not your fault). <b>500 something</b> = "the castle is on fire" (their fault).</div>
+<h3>Move 3 — translate the scroll</h3>
+<pre>data = response.json()
+print(data["login"], data["public_repos"])</pre>
+<div class="move"><b>Game:</b> the castle answers in a foreign language = one long string of JSON. <code>.json()</code> is the translator scroll: it turns the string into real Python items. <b>Trap:</b> if you grab <code>response["login"]</code> BEFORE translating, you get <code>'Response' object is not subscriptable</code> — you're holding the string, not the treasure map. Translate first, then grab.</div>
+<h3>Move 4 — ask a sharper question (your strategy)</h3>
+<pre>response = requests.get(url, params={"per_page": 5, "sort": "updated"}, timeout=10)</pre>
+<div class="move"><b>Game:</b> <code>params</code> = choosing your exact question: "give me 5 things, newest first". Requests builds the <code>?per_page=5&amp;sort=updated</code> part for you — never write that by hand (fragile = easy to trip). <code>timeout=10</code> = your turn timer: after 10 seconds you stop waiting and move on. <b>Trap:</b> no <code>timeout</code> = if the castle is dead, your turn lasts FOREVER = the game hangs. Always set a timer.</div>
+<h3>Move 5 — insurance for missing treasure</h3>
+<pre>value = data.get("repo_count", "unknown")</pre>
+<div class="move"><b>Game:</b> not every reply has every field. <code>data["repo_count"]</code> = reaching into a chest that may not exist = <code>KeyError</code> trap. <code>.get(key, default)</code> = the insurance policy: if the field is missing, you calmly print the fallback instead of losing. Same idea: <code>try/except KeyError</code> = the back-up plan.</div>
+<h3>Move 6 — the survival combo (the most important move of the level)</h3>
+<pre>
+try:
+    response = requests.get(url, params=params, timeout=10)
+    response.raise_for_status()
+except requests.RequestException as error:
+    print("Request failed:", error)
+    return None
+return response.json()</pre>
+<div class="move"><b>Game:</b> <code>raise_for_status()</code> = before touching the treasure, CHECK the number on the envelope — if it's a 404/500, raise the alarm (exception) right there. <code>try/except</code> = "if the opponent attacks (no internet, slow server, dead address), I don't die — I say 'could not get the data' and return None = my retreat move." Then the caller checks <code>if data is not None:</code> = "did my scout come back empty-handed? then just skip the rest; don't crash." <b>This exact combo is your game plan in the boss fight.</b></div>
+<div class="trap"><b>TRAP CARD — 404:</b> you typed a wrong address (or used blob instead of raw). Fix: paste the URL in a browser yourself, check the spelling.
+<b>TRAP CARD — 403/429:</b> knocked too often on a free API. Fix: wait one minute, retry (some APIs have a per-hour life).
+<b>TRAP CARD — KeyError:</b> a key you grabbed is not in the reply. Fix: print the WHOLE dict first (<code>data.keys()</code> or <code>print(data)</code>) and copy the real name.</div>
+
+<h2>LEVEL 2 — Topic 2: Reading Files from the Web (W08T02_walkthrough.ipynb)</h2>
+<p>Different level, same goal: some treasures are not behind an API door — they're just a FILE lying in the open web.</p>
+<h3>Move 1 — the cheat code for files</h3>
+<pre>url = "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/iris.csv"</pre>
+<div class="move"><b>Game:</b> <code>github.com/.../blob/...</code> = the shop WINDOW (a pretty web page — you get HTML, useless). <code>raw.githubusercontent.com/...</code> = the back door that hands you the REAL file. Swap <code>blob</code> for <code>raw</code> — that's the cheat code for this level.</div>
+<h3>Move 2 — the reliable equipment loadout (your default)</h3>
+<pre>import pandas as pd
+from io import StringIO
+response = requests.get(url, timeout=10)
+response.raise_for_status()
+df = pd.read_csv(StringIO(response.text))</pre>
+<div class="move"><b>Game:</b> <code>response.text</code> = the file as one long string (the loot in a sack). Pandas refuses to eat a loose string — it wants a FILE. <code>StringIO</code> = the bag that makes a string LOOK like a file ("String I/O"). Now <code>read_csv</code> happily eats it. <b>Why this combo always wins:</b> <code>pd.read_csv(url)</code> is the shortcut that USUALLY works, but on some machines it trips on an SSL certificate (<code>SSL: CERTIFICATE_VERIFY_FAILED</code>) — the shortcut's hidden trap. The StringIO loadout never trips. Use the reliable one.</div>
+<h3>Move 3 — the treasure checklist (win conditions)</h3>
+<p>Before you commit to a dataset: <b>50+ rows</b> (enough to be a dataset) · <b>4+ columns</b> · <b>one messy text column</b> (a category/country/type you can group by) · <b>downloadable &lt; 5 min</b>. The LAB judge will check exactly these numbers.</p>
+<h3>Move 4 — opening nested chests (the boss puzzle of this level)</h3>
+<pre>df = pd.json_normalize(records, sep="_")</pre>
+<div class="move"><b>Game:</b> some records have <code>{"properties": {"mag": 4.5}}</code> = a chest INSIDE a chest. <code>json_normalize</code> = the key that opens both: <code>properties.mag</code> becomes a column. <b>Why <code>sep="_"</code>:</b> the default names it <code>properties.mag</code> with a DOT — dots later confuse SQL (the database level coming in Week 10). Underscore = safe name. Also know: a record missing a key = <code>NaN</code> (empty cell); a record with an EXTRA key = a whole new column; the earlier rows get <code>NaN</code> there. That's the rules of the nested chests.</div>
+<h3>Move 5 — one move repeated for every soldier</h3>
+<pre>df["depth_km"] = df["geometry_coordinates"].apply(lambda coords: coords[2])</pre>
+<div class="move"><b>Game:</b> sometimes ONE cell holds a whole list, like <code>[-70.1, -33.4, 12.0]</code> (longitude, latitude, depth) — a small squad inside one cell. <code>.apply(lambda coords: coords[2])</code> = "for every soldier in the column, hand me item number 2". <code>lambda</code> = a nameless mini-order you write on the spot. That is how the DEMO builds its depth column.</div>
+<h3>Move 6 — polishing your deck (rename, keep, check, drop)</h3>
+<table>
+<tr><th>Move</th><th>Game meaning</th><th>Words</th></tr>
+<tr><td><code>df.rename(columns={"properties_mag": "mag"})</code></td><td>giving your cards clean names</td><td>ugly name → short name (lower case, no spaces, no dots)</td></tr>
+<tr><td><code>df[["place", "mag", "time"]]</code></td><td>choosing your hand of cards</td><td>keep ONLY these columns, in YOUR order</td></tr>
+<tr><td><code>df.select_dtypes("number")</code> / <code>exclude="number"</code></td><td>sorting your deck by suit</td><td>number columns vs text columns — the LAB judge uses this</td></tr>
+<tr><td><code>df.isna().sum()</code></td><td>checking which cards are blank</td><td>how many empty cells per column</td></tr>
+<tr><td><code>df.dropna(subset=["mag"])</code></td><td>throwing away BROKEN cards — but ONLY the ones that matter</td><td><b>Trap:</b> plain <code>dropna()</code> throws away any row with ANY blank anywhere = most of your deck vanishes. Always name <code>subset=[...]</code></td></tr>
+<tr><td><code>pd.to_datetime(df["time"], unit="ms")</code></td><td>decoding the secret date number</td><td>1700000000000 (milliseconds since 1970) → real date</td></tr>
+<tr><td><code>.dt.strftime("%Y-%m-%d %H:%M:%S")</code></td><td>writing the date in the style the kingdom demands</td><td>dates are stored as TEXT — you pick the exact format</td></tr>
+<tr><td><code>df[df["mag"].between(4, 5)]</code></td><td>keeping only the cards in your power range</td><td>rows whose value is inside 4–5 (inclusive)</td></tr>
+</table>
+<h3>Move 7 — the map that always works</h3>
+<pre>RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"</pre>
+<div class="move"><b>Game:</b> <code>"DATA/raw.csv"</code> as plain text = a map drawn from wherever you happen to STAND (if you run from another folder, you walk to the wrong place = file not found trap). <code>Path(__file__).parent</code> = "the folder where THIS file lives" — a map that is always right, on every operating system. <code>/</code> joins paths properly. <code>.mkdir(exist_ok=True)</code> = "make the folder if it doesn't exist; no drama if it already does".</div>
+<div class="trap"><b>TRAP CARD — SSL: CERTIFICATE_VERIFY_FAILED:</b> you took the <code>pd.read_csv(url)</code> shortcut and it backfired. Fix: use requests + StringIO (Move 2).
+<b>TRAP CARD — TypeError on read_csv:</b> you fed <code>response.text</code> (a string) straight in. Fix: wrap: <code>StringIO(response.text)</code>.
+<b>TRAP CARD — HTML instead of data:</b> you used the blob URL. Fix: raw.githubusercontent.com.</div>
+
+<h2>LEVEL 3 — Topic 3: Light Regex (W08T03_walkthrough.ipynb) — bonus level, but fun</h2>
+<p><b>Why this level exists:</b> "is there an IP address in this log?" — the IP changes every time, so <code>"10.0.0.5" in line</code> only works because you ALREADY know the IP (a cheat only good once). Regex = seeing text by its SHAPE, like recognizing any enemy by silhouette.</p>
+<h3>Your pattern alphabet (the spell book)</h3>
+<table>
+<tr><th>Spell bit</th><th>What it sees</th><th>Example spell</th></tr>
+<tr><td><code>\d</code> + <code>+</code></td><td>one or more digits</td><td><code>\d+</code> = a number</td></tr>
+<tr><td><code>\d{4}</code></td><td>exactly 4 digits</td><td>a year</td></tr>
+<tr><td><code>\w+</code></td><td>one word</td><td>letters/digits/underscore</td></tr>
+<tr><td><code>\.</code></td><td>a real dot (the dot is a wildcard otherwise)</td><td><code>\d+\.\d+</code> = looks like <code>3.12</code></td></tr>
+<tr><td><code>[...]</code></td><td>one of these characters</td><td><code>[\w.]</code> = word chars or a dot</td></tr>
+<tr><td><code>(...)</code> / <code>(?P&lt;name&gt;...)</code></td><td>capture = grab a PIECE of the match</td><td>by number: <code>group(1)</code> / by name: <code>group("date")</code></td></tr>
+<tr><td><code>r"..."</code></td><td>always cast spells with the raw prefix</td><td>backslashes behave</td></tr>
+</table>
+<h3>The three moves</h3>
+<table>
+<tr><th>Move</th><th>Game meaning</th><th>Real</th></tr>
+<tr><td><code>re.search(pattern, text)</code></td><td>scout ahead — find the FIRST enemy</td><td>returns the first match or <b>None</b>. <b>Trap:</b> <code>None.group()</code> = <code>AttributeError</code>. Check <code>if match:</code> first!</td></tr>
+<tr><td><code>re.findall(pattern, text)</code></td><td>count ALL enemies</td><td>every match as a list — no <code>.group()</code> needed</td></tr>
+<tr><td><code>re.sub(pattern, new, text)</code></td><td>the disguise spell</td><td>find by shape, replace: <code>re.sub(r"\d+\.\d+\.\d+\.\d+", "***", log)</code> redacts every IP</td></tr>
+</table>
+<h3>The loot-splitting trick (groups)</h3>
+<pre>
+match = re.search(r"(\d{4}-\d{2}-\d{2}) (\w+)", "2026-09-08 ERROR something")
+match.group(0)   # whole match   1 = date   2 = level
+match = re.search(r"(?P&lt;date&gt;\d{4}-\d{2}-\d{2}) (?P&lt;level&gt;\w+)", line)
+match.group("date")            # readable by NAME - no counting brackets
+re.sub(r"(\d{4})-(\d{2})-(\d{2})", r"\3/\2/\1", "2026-09-08")   # -> 08/09/2026
+</pre>
+<div class="move"><b>Game:</b> <code>(...)</code> = "not only do I see the enemy, I CUT OUT its head as loot": <code>group(1)</code>, <code>group(2)</code> by position. Named groups = labeling your loot so you never miscount. <code>\1 \2 \3</code> in <code>re.sub</code> = "put loot piece 3 here, then 2, then 1" = the reorder spell. <b>Trap:</b> <code>group(1)</code> on a pattern with no <code>()</code> = <code>IndexError: no such group</code>.</div>
+
+<h2>LEVEL 4 — Topic 4: From Functions to a Class (W08T04_walkthrough.ipynb) — bonus level</h2>
+<h3>Before: free agents</h3>
+<pre>def parse_line(raw_line): ...
+def status_of(value, limit=100): ...
+over_limit_count = 0     # a loose gem nobody owns</pre>
+<div class="move"><b>Game:</b> two heroes and a gem (<code>over_limit_count</code>) just lying on the ground. Every time you need the gem you pass it manually; anyone can forget it or steal/reset it. Fragile team.</div>
+<h3>After: one guild</h3>
+<pre>
+class RecordSource:
+    def __init__(self, limit=100):     # character creation - runs when you make the hero
+        self.limit = limit             # equipment stored ON the hero
+        self.over_limit_count = 0
+    def parse_line(self, raw_line): ...     # a guild member
+    def status_of(self, value):             # reads self.limit - no passing around
+        return "OVER LIMIT" if value >= self.limit else "OK"
+
+a = RecordSource(100)    # hero A, limit 100
+b = RecordSource(50)     # hero B, limit 50  - completely independent
+</pre>
+<div class="move"><b>Game:</b> <code>self</code> = "this hero" (their own character sheet). <code>__init__</code> = the character-creation screen where you set their stats. Methods read/write the sheet through <code>self</code> — nothing floats loose anymore, and <code>a</code> and <code>b</code> never borrow each other's gear. <b>Why care:</b> your Week 7 functions get refactored exactly like this; the walkthrough's <code>load()</code> method parses every line and counts <code>self.over_limit_count</code> — one call, whole job.</div>
+<div class="win"><b>The whole week in ONE class (examples/02):</b> <code>RepoWatch</code> — a hero who fetches from the GitHub API (<code>fetch</code> = the knocking move with params + timeout + raise_for_status), judges each repo (<code>is_flagged</code> = compare against its own limit), and reports (prints a scoreboard: <code>{repo['name']:&lt;20}</code> pads names, <code>:&gt;6</code> right-aligns numbers). Notice: <code>org</code> and <code>repos</code> are never passed between methods — they live on <code>self</code>.</div>
+
+<h2>LEVEL 5 — THE BOSS: DEMO/project/fetch_data.py (earthquakes)</h2>
+<p>The teacher's winning run. Four phases = four functions. Each phase hands treasure to the next:</p>
+<pre>
+if __name__ == "__main__":
+    data = get_data(URL, PARAMS)        # PHASE 1: oracle
+    if data is not None:                # did the scout come back alive?
+        table = make_table(data, RECORDS_KEY)     # PHASE 2: build the board
+        table = tidy_data(table)        # PHASE 3: polish the deck
+        print(table.head())             # peek before saving
+        save_data(table, RAW_FILE)      # PHASE 4: save the game
+</pre>
+<table>
+<tr><th>Phase / function</th><th>Game meaning</th><th>What it really does</th></tr>
+<tr><td><code>get_data(url, params)</code></td><td>send the scout to the oracle</td><td>GET + timeout + raise_for_status; on any trouble: print, return <code>None</code> = "no loot this run, but we survive"</td></tr>
+<tr><td><code>make_table(data, records_key)</code></td><td>lay out the battlefield</td><td><code>records = data[records_key] if records_key else data</code> — the oracle either hands you the list directly (COVID) or hides it under a key (<code>"features"</code> for earthquakes). Then <code>json_normalize(records, sep="_")</code></td></tr>
+<tr><td><code>tidy_data(df)</code></td><td>clean your deck for the judge</td><td>rename → (earthquake special: pull depth out of the coordinate list with <code>.apply(lambda coords: coords[2])</code>, and decode ms → readable date with <code>to_datetime(unit="ms")</code> + <code>strftime</code>) → keep only <code>KEEP</code> cards → <code>dropna(subset=MUST_HAVE)</code></td></tr>
+<tr><td><code>save_data(df, path)</code></td><td>SAVE the game</td><td>make the folder, <code>to_csv(index=False)</code>, announce: "Saved N rows to ..." — judge reads THIS line as your proof of winning</td></tr>
+</table>
+<div class="move"><b>Why the two earthquake extras?</b> Depth isn't a column — it's hiding INSIDE the coordinate list <code>[lon, lat, depth]</code> → you must break the squad open (item 2). And time is a secret ms number → decode it. <b>Why <code>if __name__ == "__main__":</code>?</b> The game only starts when YOU press start (<code>python fetch_data.py</code>) — not when your file is invited into somebody else's quest via import.</div>
+
+<h2>LEVEL 6 — YOUR loadout: CST1510_CW2/fetch_data.py (COVID)</h2>
+<p>Same game, different level theme. Only the SETTINGS (your loadout) change:</p>
+<pre>
+URL = "https://disease.sh/v3/covid-19/countries"
+PARAMS = {}                 # no extra question needed
+RECORDS_KEY = None          # the oracle hands you the list DIRECTLY - no hiding key
+RENAME = {}                 # names already clean
+KEEP = ["country", "continent", "cases", "deaths", "population"]
+MUST_HAVE = ["cases", "continent"]    # drop rows missing the essentials
+</pre>
+<div class="move"><b>Game:</b> because <code>RECORDS_KEY = None</code>, in <code>make_table</code> the game takes the <code>else</code> branch (<code>data</code> is already the list). Four functions identical to the boss — this level is the boss with easier monster stats. Winning run: <code>Saved 231 rows to .../DATA/raw.csv</code> — 231 countries in your inventory.</div>
+
+<h2>LEVEL 7 — The LAB (W08_Lab.ipynb) = the quest with checkpoints</h2>
+<table>
+<tr><th>Checkpoint</th><th>Your move</th><th>Judge says PASS if...</th></tr>
+<tr><td>Step 0</td><td>Create the repo <code>CST1510_CW2</code>, clone it, install libraries, write .gitignore (the shield list: <code>.venv/ __pycache__/ .ipynb_checkpoints/ .pytest_cache/ .DS_Store .env DATA/app.db DATA/users.txt .streamlit/secrets.toml practice/</code>)</td><td>it's a git repo, named right, private-file lines present</td></tr>
+<tr><td>Step 1</td><td>Choose your API (needs 50+ records, 1 number column, 1 text column to group by)</td><td>—</td></tr>
+<tr><td>Step 2</td><td>Knock until status = 200</td><td>Status: 200</td></tr>
+<tr><td>Step 3</td><td>Inspect: <code>type(data)</code>, if dict then <code>data.keys()</code> → decide <code>RECORDS_KEY</code> (or None)</td><td>"already a list of 231 records" or the right key found</td></tr>
+<tr><td>Step 4</td><td><code>json_normalize(records, sep="_")</code></td><td>shape + columns sensible</td></tr>
+<tr><td>Step 5</td><td>Decide RENAME / KEEP / MUST_HAVE; rename → keep → dropna</td><td>(231, 5) tidy shape</td></tr>
+<tr><td>Step 6</td><td>Build the 4 functions into fetch_data.py; run from terminal</td><td>"Saved N rows to ..."</td></tr>
+<tr><td>Step 7</td><td>Self-check cell</td><td>ALL PASS: exists · ≥50 rows · ≥1 number col · ≥1 text col · ≤12 cols · lowercase, no spaces/dots</td></tr>
+<tr><td>SAVE</td><td><code>git add . &amp;&amp; git commit -m "Week 8: fetch data from an API" &amp;&amp; git push</code></td><td>3 files visible on GitHub: fetch_data.py, DATA/raw.csv, .gitignore</td></tr>
+</table>
+<div class="win"><b>The judge takes home exactly 3 files. The LAB notebook = your quest log (not submitted). The DEMO = teacher's replay (not submitted).</b></div>
+
+<h2>Final moves — the winning sequence (cheat sheet)</h2>
+<pre>
+import requests, pandas as pd
+from pathlib import Path
+from io import StringIO
+
+response = requests.get(URL, params=PARAMS, timeout=15)   # knock with a timer
+response.raise_for_status()                               # check the reply number
+data = response.json()                                    # translate the scroll
+records = data[RECORDS_KEY] if RECORDS_KEY else data      # find the list (or it IS the list)
+df = pd.json_normalize(records, sep="_")                  # open nested chests
+df = df.rename(columns=RENAME)[KEEP]                      # clean names, choose the deck
+df = df.dropna(subset=MUST_HAVE)                          # drop broken cards (only the ones that matter)
+df.to_csv(RAW_FILE, index=False)                          # SAVE THE GAME
+</pre>
+<p class="sub"><b>One-line summary you can say at the viva:</b> "The game is: ask politely (GET with params and a timer), translate the reply (json), lay it on the board (json_normalize), clean the deck (rename/keep/dropna), and save before leaving (to_csv). Every trap has a counter: missing field → .get(default), dead server → try/except + None, dead address → check status, SSL → StringIO, blank rows → dropna(subset), dangling state → a class."</p>
+
+</body>
+</html>

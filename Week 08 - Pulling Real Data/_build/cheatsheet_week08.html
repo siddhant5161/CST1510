@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Week 8 Cheatsheet — Pulling Real Data</title>
+<style>
+@page { size: A4; margin: 12mm 11mm; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.5pt; line-height: 1.42; color: #1c1c1c; margin: 0; }
+h1 { font-size: 21pt; margin: 0 0 2px; }
+h2 { font-size: 14pt; margin: 18px 0 6px; padding: 5px 9px; background: #0f3d5c; color: #fff; border-radius: 4px; }
+h3 { font-size: 11.5pt; margin: 12px 0 4px; color: #0f3d5c; border-bottom: 2px solid #0f3d5c; padding-bottom: 2px; }
+p { margin: 4px 0; }
+.sub { color: #555; font-size: 10pt; }
+pre { background: #f4f6f8; border: 1px solid #d5dbe1; border-left: 4px solid #0f3d5c; padding: 6px 9px; font-family: Consolas, "Courier New", monospace; font-size: 9.3pt; white-space: pre-wrap; margin: 6px 0; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; background: #eef1f4; padding: 0 3px; border-radius: 3px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0; font-size: 9.5pt; }
+th, td { border: 1px solid #b8c2cc; padding: 4px 6px; text-align: left; vertical-align: top; }
+th { background: #dce7ef; }
+.two { display: flex; gap: 12px; }
+.two > div { flex: 1; }
+.badge { display: inline-block; background: #e8f1e8; border: 1px solid #8fae8f; color: #2c5a2c; border-radius: 3px; padding: 0 5px; font-size: 9pt; }
+.warn { background: #fdf3e7; border: 1px solid #e3b98c; padding: 6px 9px; border-radius: 4px; margin: 6px 0; }
+.ok { background: #eef7ee; }
+.arrow { font-family: Consolas, monospace; color: #0f3d5c; }
+</style>
+</head>
+<body>
+
+<h1>Week 8 Cheatsheet — Pulling Real Data <span class="badge">everything from T01 + T02 + T03 + T04 + Lab</span></h1>
+<p class="sub">CST1510 · the week the project starts: one repo <code>CST1510_CW2</code>, one file <code>fetch_data.py</code>, one table <code>DATA/raw.csv</code>. Messy but complete — every code shape from this week is here.</p>
+
+<h2>0 · The big picture (what you built this week)</h2>
+<pre>
+you (python)                          somewhere on the internet
+    │                                      │
+    │── requests.get(url, params) ────────▶│ API or raw file server
+    │◀── response (status code + JSON/text)│
+    │
+    └── response.json()  ->  list of records  ->  pd.json_normalize()  ->  table
+                                                                    └─> rename / keep / dropna  ->  tidy
+                                                                                        └─> to_csv(DATA/raw.csv)
+</pre>
+<table>
+<tr><th>Piece</th><th>What it does</th><th>Where it lives in your project</th></tr>
+<tr><td><code>get_data(url, params)</code></td><td>asks the API, returns JSON or None</td><td rowspan="4">all four small functions live in <code>CST1510_CW2/fetch_data.py</code>, run with <code>python fetch_data.py</code></td></tr>
+<tr><td><code>make_table(data, records_key)</code></td><td>records -> a pandas table</td></tr>
+<tr><td><code>tidy_data(df)</code></td><td>rename, keep, drop rows with gaps</td></tr>
+<tr><td><code>save_data(df, path)</code></td><td>writes <code>DATA/raw.csv</code></td></tr>
+</table>
+
+<h2>1 · Calling a Web API (Topic 1)</h2>
+<h3>1.1 The four steps of any request</h3>
+<pre>
+response = requests.get("https://api.github.com/orgs/python", params={"per_page": 5}, timeout=10)
+    ▲ url                ▲ becomes ?per_page=5 on the URL        ▲ never leaves your program hanging
+</pre>
+<table>
+<tr><th>Code</th><th>Returns</th></tr>
+<tr><td><code>response.status_code</code></td><td>the status code: <b>200</b> = ok, <b>404</b> = not found, <b>403/429</b> = too many requests (wait a minute), <b>500s</b> = their fault</td></tr>
+<tr><td><code>response.json()</code></td><td>the reply <b>as real Python</b> (dict / list) — do this before using <code>[&quot;key&quot;]</code>, else <code>'Response' object is not subscriptable</code></td></tr>
+<tr><td><code>response.raise_for_status()</code></td><td>turns 404/500 into an exception so the program stops loudly instead of parsing an error page</td></tr>
+<tr><td><code>response.text</code></td><td>the raw reply as one string (used for CSVs)</td></tr>
+</table>
+<h3>1.2 JSON = the API's file format (looks like Python)</h3>
+<table>
+<tr><th>JSON text</th><th>Python after .json()</th></tr>
+<tr><td><code>{"name": "Rex", "age": 4}</code> (object)</td><td>a dictionary</td></tr>
+<tr><td><code>["dog", "cat"]</code> (array)</td><td>a list</td></tr>
+<tr><td><code>true / false / null</code></td><td><code>True / False / None</code></td></tr>
+</table>
+<p>Rules: text in <b>double</b> quotes, no trailing commas, keys are text. A <b>list of objects = a table of records</b>. <code>json.loads(text)</code> does the same thing <code>response.json()</code> does.</p>
+<h3>1.3 Surviving a field that might not exist</h3>
+<pre>
+value = data.get("repo_count", "unknown")   # no KeyError, fallback instead
+try:
+    print(data["repo_count"])
+except KeyError:
+    print("not there")                        # the loud way, also fine
+</pre>
+<h3>1.4 Surviving the internet being down (the lab's get_data)</h3>
+<pre>
+try:
+    response = requests.get(url, params=params, timeout=15)
+    response.raise_for_status()
+    return response.json()
+except requests.RequestException as error:
+    print("Could not get the data:", error)
+    return None
+</pre>
+
+<h2>2 · Reading Files from the Web (Topic 2)</h2>
+<h3>2.1 raw URL vs blob URL</h3>
+<p><code>github.com/user/repo/blob/...</code> = a <b>web page</b> (you get HTML). <code>raw.githubusercontent.com/user/repo/master/file.csv</code> = the <b>real file</b>.</p>
+<h3>2.2 The reliable way into pandas (use THIS one)</h3>
+<pre>
+import requests, pandas as pd
+from io import StringIO
+
+response = requests.get(url, timeout=10)
+response.raise_for_status()
+df = pd.read_csv(StringIO(response.text))   # text -> StringIO -> a real table
+</pre>
+<p class="warn"><code>pd.read_csv(url)</code> directly is shorter but can fail with <code>SSL: CERTIFICATE_VERIFY_FAILED</code> even when requests works — that is why the <b>StringIO way is the default</b>.</p>
+<h3>2.3 Is a dataset worth using? (the checklist)</h3>
+<p>50+ rows · 4+ columns · one genuinely messy text column (a column you would group by — country, type, species...).</p>
+<h3>2.4 Nested JSON → flat table: <code>pd.json_normalize(records, sep="_")</code></h3>
+<pre>
+{"properties": {"mag": 4.5}}  ->  column  properties_mag      # sep="_" keeps dots out (SQL hates dots)
+missing keys / extra keys      ->  NaN for rows that don't have them   # extras become new columns
+</pre>
+<h3>2.5 A column that holds a list: <code>.apply(lambda ...)</code></h3>
+<pre>
+df["depth_km"] = df["geometry_coordinates"].apply(lambda coords: coords[2])   # or coords[0] for longitude
+</pre>
+<h3>2.6 Tidying: choose + rename + check</h3>
+<pre>
+df = df.rename(columns={"properties_mag": "mag", "properties_place": "place"})
+df = df[["place", "mag", "time"]]                      # keep only these, in this order
+df.select_dtypes("number").columns                     # number columns
+df.select_dtypes(exclude="number").columns             # text columns  (object/str)
+</pre>
+<h3>2.7 Missing values, dates, ranges</h3>
+<table>
+<tr><th>Job</th><th>Code</th></tr>
+<tr><td>count gaps</td><td><code>df.isna().sum()</code></td></tr>
+<tr><td>drop rows with a gap in named columns</td><td><code>df.dropna(subset=["mag"])</code> — plain <code>dropna()</code> WITHOUT subset kills most of a wide table!</td></tr>
+<tr><td>milliseconds since 1970 → readable date</td><td><code>df["time"] = pd.to_datetime(df["time"], unit="ms")</code></td></tr>
+<tr><td>date text in a chosen format</td><td><code>.dt.strftime("%Y-%m-%d %H:%M:%S")</code> (databases store dates as text)</td></tr>
+<tr><td>keep only rows inside a range</td><td><code>df[df["mag"].between(4, 5)]</code></td></tr>
+</table>
+<h3>2.8 Where files live: pathlib (never depend on where you started)</h3>
+<pre>
+Path(__file__).parent            the folder the .py file itself sits in
+folder / "raw.csv"               join folder + name, correct on every OS
+path.exists()                    does it exist?
+path.parent.mkdir(parents=True, exist_ok=True)   create the folder if missing
+target.suffix                    ".csv"
+</pre>
+
+<h2>3 · Light Regex (Topic 3 — optional, but great for messy text)</h2>
+<h3>3.1 The shapes</h3>
+<table>
+<tr><th>Pattern bit</th><th>Means</th></tr>
+<tr><td><code>\d</code></td><td>a digit</td></tr>
+<tr><td><code>\d+</code></td><td>one or more digits</td></tr>
+<tr><td><code>\d{4}</code></td><td>exactly 4 digits (a year)</td></tr>
+<tr><td><code>\w</code></td><td>a word character (letters, digits, underscore)</td></tr>
+<tr><td><code>\w+</code></td><td>one or more word characters (a word)</td></tr>
+<tr><td><code>.</code></td><td>any character (escape it: <code>\.</code> for a real dot)</td></tr>
+<tr><td><code>[abc]</code> / <code>[\w.]</code></td><td>one of these characters / one of word chars or a dot</td></tr>
+<tr><td><code>(...)</code></td><td>capture group — pull out pieces</td></tr>
+<tr><td><code>(?P&lt;name&gt;...)</code></td><td>named group — read it back by name</td></tr>
+<tr><td>always write it</td><td><code>r"\d+\.\d+\.\d+\.\d+"</code> — the <code>r</code> keeps backslashes honest</td></tr>
+</table>
+<h3>3.2 The three tools</h3>
+<table>
+<tr><th>Tool</th><th>Returns</th><th>Remember</th></tr>
+<tr><td><code>re.search(pattern, text)</code></td><td>first match, or <code>None</code></td><td>check <code>if match:</code> before <code>.group()</code> (else <code>AttributeError: 'NoneType'...group'</code>)</td></tr>
+<tr><td><code>re.findall(pattern, text)</code></td><td>every match as a list</td><td>no <code>.group()</code> needed</td></tr>
+<tr><td><code>re.sub(pattern, new, text)</code></td><td>new text with matches replaced</td><td>perfect for redacting IPs: <code>re.sub(r"\d+\.\d+\.\d+\.\d+", "***", log)</code></td></tr>
+</table>
+<h3>3.3 Real shapes you will use</h3>
+<pre>
+IP:            r"\d+\.\d+\.\d+\.\d+"                          match.group() -> "10.0.0.5"
+date:          r"\d{4}-\d{2}-\d{2}"                           -> "2026-09-08"
+year:          r"\d{4}"                                       findall -> ["1991", "2008", "2026"]
+email-ish:     r"\w+@[\w.]+\.[a-z]+"                          -> "siddhant@mdx.ac.uk"
+version-ish:   r"\d+\.\d+"                                    -> "3.12"
+date + level:  r"(?P&lt;date&gt;\d{4}-\d{2}-\d{2}) (?P&lt;level&gt;\w+)"   match.group("date"), match.group("level")
+</pre>
+
+<h2>4 · From Functions to a Class (Topic 4 — optional; the lab uses plain functions)</h2>
+<pre>
+before (loose)                          after (one class)
+parse_line(raw_line)                    class RecordSource:
+status_of(value, limit)                     def __init__(self, limit=100):
+over_limit_count  (stray variable)              self.limit = limit
+                                                self.records = []
+                                                self.over_limit_count = 0
+                                            def parse_line(self, raw_line): ...
+                                            def status_of(self, value): ...      # reads self.limit
+                                            def load(self, raw_lines): ...      # + updates self.over_limit_count
+</pre>
+<table>
+<tr><th>Rule</th><th>Why</th></tr>
+<tr><td>data you share goes in <code>__init__</code> as <code>self.xxx</code></td><td>so every method can reach it</td></tr>
+<tr><td>every shared reference needs <code>self.</code></td><td>forgetting it = <code>NameError</code> or wrong result</td></tr>
+<tr><td>two objects = two separate states</td><td><code>a = RecordSource(100)</code>, <code>b = RecordSource(50)</code> — a's count never leaks into b</td></tr>
+</table>
+
+<h2>5 · The Week 8 project, end to end (what the lab builds)</h2>
+<pre>
+CST1510_CW2/
+  fetch_data.py        # the four functions + your settings at the top
+  DATA/raw.csv         # written by fetch_data.py
+  .gitignore           # .venv/, __pycache__/, .ipynb_checkpoints/, .pytest_cache/, .DS_Store,
+                       # .env, DATA/app.db, DATA/users.txt, .streamlit/secrets.toml, practice/
+</pre>
+<h3>5.1 The settings block (only part you change)</h3>
+<pre>
+URL         = "https://disease.sh/v3/covid-19/countries"   # your API
+PARAMS      = {}
+RECORDS_KEY = None        # key holding the list; None if the reply IS a list
+RENAME      = {}          # ugly name -> short name
+KEEP        = ["country", "continent", "cases", "deaths", "population"]
+MUST_HAVE   = ["cases", "continent"]      # drop rows empty here
+RAW_FILE    = Path(__file__).parent / "DATA" / "raw.csv"
+</pre>
+<h3>5.2 Run it + commit at the end of the lab</h3>
+<pre>
+python fetch_data.py            # terminal, inside CST1510_CW2   (python3 on Mac/Linux)
+
+git add .
+git commit -m "Week 8: fetch data from an API"
+git push
+</pre>
+<h3>5.3 The Step-7 checks (your data must pass these)</h3>
+<p><code>DATA/raw.csv</code> exists · <b>50+ rows</b> · at least one <b>number</b> column · at least one <b>text</b> column · <b>12 or fewer</b> columns · column names <b>lower case, no spaces, no dots</b>.</p>
+
+<h2>6 · Common errors and their fixes (all of this week's)</h2>
+<table>
+<tr><th>You see</th><th>Cause</th><th>Fix</th></tr>
+<tr><td><code>Could not get the data: ...</code></td><td>no internet or wrong URL</td><td>paste the URL in a browser; fix <code>URL</code></td></tr>
+<tr><td>status 404</td><td>address doesn't exist / typo</td><td>check spelling, check <code>raw</code> vs <code>blob</code></td></tr>
+<tr><td>status 403 / 429</td><td>rate-limited free API</td><td>wait a minute, try again</td></tr>
+<tr><td><code>'Response' object is not subscriptable</code></td><td>used <code>response["key"]</code></td><td>call <code>.json()</code> first</td></tr>
+<tr><td><code>KeyError: 'features'</code></td><td>wrong RECORDS_KEY</td><td>print <code>data.keys()</code> (or <code>type(data)</code>) and copy the real name</td></tr>
+<tr><td><code>KeyError: ['xyz']</code> in tidy_data</td><td>a KEEP name is not a column</td><td>print <code>table.columns</code>, copy names exactly</td></tr>
+<tr><td><code>SSL: CERTIFICATE_VERIFY_FAILED</code></td><td><code>pd.read_csv(url)</code> shortcut</td><td>use <code>requests</code> + <code>StringIO</code></td></tr>
+<tr><td><code>TypeError</code> on read_csv</td><td>passed <code>response.text</code> directly</td><td>wrap it: <code>StringIO(response.text)</code></td></tr>
+<tr><td><code>AttributeError: 'NoneType' object has no attribute 'group'</code></td><td>regex found nothing</td><td><code>if match:</code> before <code>.group()</code></td></tr>
+<tr><td><code>IndexError: no such group</code></td><td><code>.group(1)</code> with no <code>(...)</code></td><td>add capture groups to the pattern</td></tr>
+<tr><td>most rows vanish after dropna()</td><td>plain <code>dropna()</code> on a wide table</td><td><code>dropna(subset=[...])</code> only the columns that matter</td></tr>
+<tr><td><code>ModuleNotFoundError: requests</code></td><td>library not installed</td><td><code>python -m pip install requests pandas</code></td></tr>
+<tr><td><code>NameError: name 'requests' is not defined</code></td><td>import missing in that notebook</td><td>add <code>import requests</code> (and <code>import re</code> / <code>import pandas as pd</code>)</td></tr>
+</table>
+
+<h2>7 · One-minute recap (what you can now do)</h2>
+<p>Ask a service for data (<code>requests.get</code>) · know it worked (<code>status_code</code>) · get Python data back (<code>.json()</code>) · ask a sharper question (<code>params</code>) · never hang (<code>timeout</code>) · survive a missing field (<code>.get(key, default)</code>) · download the real file (<code>raw.githubusercontent</code>) · load it reliably (<code>StringIO</code>) · flatten nested JSON (<code>json_normalize(sep="_")</code>) · run a function on a column (<code>.apply(lambda)</code>) · rename/keep/clean (<code>rename</code>, <code>[[...]]</code>, <code>dropna(subset)</code>) · fix dates (<code>to_datetime</code>, <code>strftime</code>) · keep a range (<code>between</code>) · find file locations safely (<code>Path(__file__).parent</code>) · find text by shape (<code>re.search</code>, <code>findall</code>, <code>sub</code>, groups) · bundle it all into a class (<code>__init__</code> + <code>self</code>) · and save the whole pipeline as one project file: <code>fetch_data.py</code> → <code>DATA/raw.csv</code>.</p>
+
+</body>
+</html>
